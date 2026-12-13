@@ -1,0 +1,2 @@
+// Debug-only App Transport Security exception for local Worker development.
+INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads = YES

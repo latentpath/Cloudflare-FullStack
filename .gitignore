@@ -1,0 +1,16 @@
+# Local environment and secrets
+**/.env
+**/.env.*
+!**/.env.example
+worker/.dev.vars
+worker/.dev.vars.*
+!worker/.dev.vars.example
+
+# Cloudflare local state and Node dependencies
+worker/.wrangler/
+worker/node_modules/
+
+# Common local files
+.DS_Store
+Thumbs.db
+.vscode/
