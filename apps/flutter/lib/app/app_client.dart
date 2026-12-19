@@ -50,7 +50,8 @@ final class AppClientOwner {
 
   AttachmentRepository get attachmentRepository {
     if (_disposed) throw StateError('Client owner disposed');
-    return _attachmentRepository ??= config.dataSourceMode == DataSourceMode.fake
+    return _attachmentRepository ??=
+        config.dataSourceMode == DataSourceMode.fake
         ? FakeAttachmentRepository()
         : ApiAttachmentRepository(_apiClient());
   }
@@ -68,22 +69,23 @@ final class AppClientOwner {
     final normalized = base.replace(
       path: base.path.endsWith('/') ? base.path : '${base.path}/',
     );
-    final options =
-      BaseOptions(
-        baseUrl: normalized.toString(),
-        connectTimeout: connectTimeout,
-        receiveTimeout: receiveTimeout,
-        sendTimeout: sendTimeout,
-        followRedirects: false,
-      );
-    final client = createDio(options);
-    final authClient = Dio(BaseOptions(
-      baseUrl: options.baseUrl,
+    final options = BaseOptions(
+      baseUrl: normalized.toString(),
       connectTimeout: connectTimeout,
       receiveTimeout: receiveTimeout,
       sendTimeout: sendTimeout,
       followRedirects: false,
-    ));
+    );
+    final client = createDio(options);
+    final authClient = Dio(
+      BaseOptions(
+        baseUrl: options.baseUrl,
+        connectTimeout: connectTimeout,
+        receiveTimeout: receiveTimeout,
+        sendTimeout: sendTimeout,
+        followRedirects: false,
+      ),
+    );
     _authClient = authClient;
     final session = SessionCoordinator(
       SecureSessionStore(const FlutterSecureStorage()),

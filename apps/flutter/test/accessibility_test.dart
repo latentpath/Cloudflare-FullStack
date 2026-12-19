@@ -99,9 +99,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             retry: (_, _) => null,
-            overrides: [
-              healthRepositoryProvider.overrideWithValue(repository),
-            ],
+            overrides: [healthRepositoryProvider.overrideWithValue(repository)],
             child: MaterialApp(
               locale: locale,
               localizationsDelegates: AppLocalizations.localizationsDelegates,

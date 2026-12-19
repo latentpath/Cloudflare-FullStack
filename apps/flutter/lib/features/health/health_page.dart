@@ -13,9 +13,7 @@ final healthRepositoryProvider = Provider<HealthRepository>(
 
 final healthLoggerProvider = Provider<AppLogger>((ref) => AppLogger());
 
-final healthItemsProvider = FutureProvider.autoDispose<List<HealthItem>>((
-  ref,
-) {
+final healthItemsProvider = FutureProvider.autoDispose<List<HealthItem>>((ref) {
   final cancellation = HealthCancellation();
   ref.onDispose(cancellation.cancel);
   return ref.watch(healthRepositoryProvider).fetch(cancellation);
@@ -66,7 +64,11 @@ class HealthPage extends ConsumerWidget {
                     children: [
                       const Icon(Icons.cloud_done, size: 48),
                       const SizedBox(height: 12),
-                      Text(items.first.simulated ? l.healthSimulated : l.connectionSuccess),
+                      Text(
+                        items.first.simulated
+                            ? l.healthSimulated
+                            : l.connectionSuccess,
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         '${l.environmentLabel}: ${items.map((item) => item.title).join(', ')}',

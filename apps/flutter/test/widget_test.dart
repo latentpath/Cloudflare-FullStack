@@ -11,15 +11,26 @@ import 'package:flutter_template/core/errors/app_failure.dart';
 import 'package:flutter_template/app/startup/startup.dart';
 
 void main() {
-  testWidgets('starts on todos and shows the former home message on demand', (tester) async {
+  testWidgets('starts on todos and shows the former home message on demand', (
+    tester,
+  ) async {
     await tester.pumpWidget(TodoApp(resources: _resources()));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('todo-search')), findsOneWidget);
-    expect(find.text('A simple offline-ready starting point for your app.'), findsNothing);
+    expect(
+      find.text('A simple offline-ready starting point for your app.'),
+      findsNothing,
+    );
     await tester.tap(find.byTooltip('Information'));
     await tester.pumpAndSettle();
-    expect(find.text('A simple offline-ready starting point for your app.'), findsOneWidget);
-    expect(find.textContaining('This anonymous account is tied to this device'), findsNothing);
+    expect(
+      find.text('A simple offline-ready starting point for your app.'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('This anonymous account is tied to this device'),
+      findsNothing,
+    );
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('todo-search')), findsOneWidget);
@@ -157,10 +168,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       await tester.pumpWidget(TodoApp(resources: _resources()));
       await tester.pumpAndSettle();
-      expect(
-        find.text('To-dos'),
-        findsOneWidget,
-      );
+      expect(find.text('To-dos'), findsOneWidget);
 
       tester.platformDispatcher.localesTestValue = const [Locale('zh', 'CN')];
       tester.binding.platformDispatcher.onLocaleChanged?.call();
@@ -421,10 +429,7 @@ void main() {
     expect(find.text('This page could not be found.'), findsOneWidget);
     await tester.tap(find.text('Back to home'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('To-dos'),
-      findsOneWidget,
-    );
+    expect(find.text('To-dos'), findsOneWidget);
   });
 
   testWidgets('settings route returns home when there is no back stack', (
@@ -437,10 +442,7 @@ void main() {
     expect(find.text('Appearance'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(
-      find.text('To-dos'),
-      findsOneWidget,
-    );
+    expect(find.text('To-dos'), findsOneWidget);
   });
 }
 

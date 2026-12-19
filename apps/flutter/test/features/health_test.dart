@@ -57,9 +57,7 @@ void main() {
         },
       );
       expect(
-        (await owner.healthRepository.fetch(HealthCancellation()))
-            .single
-            .title,
+        (await owner.healthRepository.fetch(HealthCancellation())).single.title,
         'staging',
       );
       expect(client.options.connectTimeout, const Duration(seconds: 10));

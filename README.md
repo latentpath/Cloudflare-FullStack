@@ -53,6 +53,8 @@ npm run dev
 
 ## 定向验证入口
 
+- 仓库级自动验收：准备 Node.js 26、Flutter 3.47.9 和 Python 3，先分别在 `worker/` 执行 `npm ci`、在 `apps/flutter/` 执行 `flutter pub get --enforce-lockfile`，然后从仓库根目录运行 `bash scripts/verify.sh`。可用 `bash scripts/verify.sh worker` 或 `bash scripts/verify.sh flutter` 仅检查一端；任一步失败都会返回非零状态。
+- PR 和推送到 `main` 时，GitHub Actions 安装锁定依赖并执行同一入口。它不会部署服务，也不验证真实设备、远程 Cloudflare 环境或 Flutter 与 Worker 的端到端连通。
 - 待办列表与操作：Flutter 使用 `flutter test test/features/todo_page_test.dart test/features/todo_repository_test.dart`；Worker 使用 `npm test -- --run test/todos.spec.ts test/pagination.spec.ts`。
 - 匿名会话：Flutter 使用 `flutter test test/features/session_test.dart`；Worker 使用 `npm test -- --run test/auth.spec.ts`。
 - Flutter 命令在 `apps/flutter/`、Worker 命令在 `worker/` 执行。完整检查及环境准备分别见 [Flutter README](apps/flutter/README.md) 和 [Worker README](worker/README.md)。这些自动化测试不能替代设备联调；目前没有设备集成冒烟测试，iOS 验收仍待具备环境后执行。
