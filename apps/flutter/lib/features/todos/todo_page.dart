@@ -7,48 +7,14 @@ import 'package:go_router/go_router.dart';
 import '../../app/app_routes.dart';
 import '../../app/config/app_config.dart';
 import '../../app/settings/settings.dart';
-import '../../core/errors/app_failure.dart';
 import '../../core/widgets/async_status.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'todo_repository.dart';
-import 'attachment_section.dart';
+import 'todo_providers.dart';
+import 'todo_list_item.dart';
 
-final todoRepositoryProvider = Provider<TodoRepository>(
-  (ref) => throw StateError('Todo repository not configured'),
-);
-
-final todosProvider = FutureProvider.autoDispose<List<Todo>>(
-  (ref) => ref.watch(todoRepositoryProvider).fetch(),
-);
-
-String _failureMessage(
-  AppLocalizations l,
-  Object error, {
-  required bool saving,
-}) {
-  final kind = error is AppException
-      ? error.failure.kind
-      : AppFailureKind.unknown;
-  return switch (kind) {
-    AppFailureKind.cancelled => '',
-    AppFailureKind.timeout => l.errorTimeout,
-    AppFailureKind.connection => l.errorConnection,
-    AppFailureKind.unauthorized || AppFailureKind.forbidden => l.errorAccess,
-    AppFailureKind.notFound => l.errorNotFound,
-    AppFailureKind.rateLimited => l.errorRateLimited,
-    AppFailureKind.server => l.errorServer,
-    AppFailureKind.sessionUnavailable => l.sessionUnavailable,
-    AppFailureKind.sessionOutcomeUnknown => l.sessionOutcomeUnknown,
-    AppFailureKind.sessionStorageFailure => l.sessionStorageFailure,
-    AppFailureKind.invalidResponse => l.errorInvalidResponse,
-    AppFailureKind.invalidValue => l.todoInvalidRequest,
-    AppFailureKind.storageRead ||
-    AppFailureKind.storageWrite => saving ? l.todoSaveFailed : l.todoLoadFailed,
-    AppFailureKind.unknown => saving ? l.todoSaveFailed : l.todoLoadFailed,
-  };
-}
-
-enum _TodoAction { edit, delete }
+export 'todo_form_page.dart';
+export 'todo_providers.dart';
 
 class TodoListPage extends ConsumerStatefulWidget {
   const TodoListPage({super.key});
@@ -223,7 +189,7 @@ class _TodoListPageState extends ConsumerState<TodoListPage> {
   }
 
   void _showFailure(Object error, {required bool saving}) {
-    final message = _failureMessage(
+    final message = todoFailureMessage(
       AppLocalizations.of(context),
       error,
       saving: saving,
@@ -334,7 +300,7 @@ class _TodoListPageState extends ConsumerState<TodoListPage> {
                 : _items.isEmpty && _error != null
                 ? Center(
                     child: ErrorStatus(
-                      message: _failureMessage(l, _error!, saving: false),
+                      message: todoFailureMessage(l, _error!, saving: false),
                       retryLabel: l.retry,
                       onRetry: _refresh,
                     ),
@@ -364,7 +330,7 @@ class _TodoListPageState extends ConsumerState<TodoListPage> {
                             return Column(
                               children: [
                                 Text(
-                                  _failureMessage(l, _error!, saving: false),
+                                  todoFailureMessage(l, _error!, saving: false),
                                 ),
                                 TextButton(
                                   onPressed: _more,
@@ -382,51 +348,12 @@ class _TodoListPageState extends ConsumerState<TodoListPage> {
                           return Center(child: Text(l.todoEnd));
                         }
                         final todo = _items[index];
-                        return Card(
-                          child: CheckboxListTile(
-                            key: ValueKey('todo-completed-${todo.id}'),
-                            value: todo.completed,
-                            onChanged: _busyIds.contains(todo.id)
-                                ? null
-                                : (value) => _toggle(todo, value ?? false),
-                            controlAffinity: ListTileControlAffinity.leading,
-                            title: InkWell(
-                              onTap: () => _openForm(todo),
-                              child: Text(
-                                todo.title,
-                                style: todo.completed
-                                    ? const TextStyle(
-                                        decoration: TextDecoration.lineThrough,
-                                      )
-                                    : null,
-                              ),
-                            ),
-                            subtitle: todo.description.isEmpty
-                                ? null
-                                : Text(todo.description),
-                            secondary: PopupMenuButton<_TodoAction>(
-                              key: ValueKey('todo-actions-${todo.id}'),
-                              tooltip: l.todoActions,
-                              onSelected: (action) {
-                                switch (action) {
-                                  case _TodoAction.edit:
-                                    _openForm(todo);
-                                  case _TodoAction.delete:
-                                    _delete(todo);
-                                }
-                              },
-                              itemBuilder: (context) => [
-                                PopupMenuItem(
-                                  value: _TodoAction.edit,
-                                  child: Text(l.todoEdit),
-                                ),
-                                PopupMenuItem(
-                                  value: _TodoAction.delete,
-                                  child: Text(l.todoDelete),
-                                ),
-                              ],
-                            ),
-                          ),
+                        return TodoListItem(
+                          todo: todo,
+                          busy: _busyIds.contains(todo.id),
+                          onToggle: (value) => _toggle(todo, value),
+                          onEdit: () => _openForm(todo),
+                          onDelete: () => _delete(todo),
                         );
                       },
                     ),
@@ -439,151 +366,6 @@ class _TodoListPageState extends ConsumerState<TodoListPage> {
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
         label: Text(l.todoAdd),
-      ),
-    );
-  }
-}
-
-class TodoFormPage extends ConsumerStatefulWidget {
-  const TodoFormPage({super.key, this.todo});
-
-  final Todo? todo;
-
-  @override
-  ConsumerState<TodoFormPage> createState() => _TodoFormPageState();
-}
-
-class _TodoFormPageState extends ConsumerState<TodoFormPage> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _titleController;
-  late final TextEditingController _descriptionController;
-  bool _saving = false;
-  String? _failure;
-
-  @override
-  void initState() {
-    super.initState();
-    _titleController = TextEditingController(text: widget.todo?.title ?? '');
-    _descriptionController = TextEditingController(
-      text: widget.todo?.description ?? '',
-    );
-  }
-
-  @override
-  void dispose() {
-    _titleController.dispose();
-    _descriptionController.dispose();
-    super.dispose();
-  }
-
-  int _codePoints(String value) => value.runes.length;
-
-  String? _validateTitle(String? value, AppLocalizations l) {
-    final title = (value ?? '').trim();
-    if (title.isEmpty) return l.todoTitleRequired;
-    if (_codePoints(title) > 200) return l.todoTitleTooLong;
-    return null;
-  }
-
-  String? _validateDescription(String? value, AppLocalizations l) =>
-      _codePoints(value ?? '') > 2000 ? l.todoDescriptionTooLong : null;
-
-  Future<void> _save() async {
-    if (_saving) return;
-    final l = AppLocalizations.of(context);
-    if (!_formKey.currentState!.validate()) return;
-    setState(() {
-      _saving = true;
-      _failure = null;
-    });
-    try {
-      final repository = ref.read(todoRepositoryProvider);
-      final title = _titleController.text.trim();
-      final description = _descriptionController.text;
-      if (widget.todo == null) {
-        await repository.create(title: title, description: description);
-      } else {
-        await repository.update(
-          widget.todo!.id,
-          title: title,
-          description: description,
-        );
-      }
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ref.invalidate(todosProvider);
-      context.pop(true);
-    } catch (error) {
-      if (mounted) {
-        setState(() => _failure = _failureMessage(l, error, saving: true));
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return PopScope(
-      canPop: !_saving,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.todo == null ? l.todoAdd : l.todoEdit),
-        ),
-        body: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              TextFormField(
-                key: const ValueKey('todo-title-input'),
-                controller: _titleController,
-                enabled: !_saving,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: l.todoTitleLabel,
-                  helperText:
-                      '${_codePoints(_titleController.text.trim())}/200',
-                ),
-                validator: (value) => _validateTitle(value, l),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                key: const ValueKey('todo-description-input'),
-                controller: _descriptionController,
-                enabled: !_saving,
-                minLines: 3,
-                maxLines: 6,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: l.todoDescriptionLabel,
-                  alignLabelWithHint: true,
-                  helperText:
-                      '${_codePoints(_descriptionController.text)}/2000',
-                ),
-                validator: (value) => _validateDescription(value, l),
-                onChanged: (_) => setState(() {}),
-              ),
-              if (_failure case final failure?) ...[
-                const SizedBox(height: 16),
-                Text(
-                  failure,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-              if (_saving) const LinearProgressIndicator(),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _saving ? null : _save,
-                child: Text(l.todoSave),
-              ),
-              if (widget.todo != null)
-                AttachmentSection(todoId: widget.todo!.id),
-            ],
-          ),
-        ),
       ),
     );
   }

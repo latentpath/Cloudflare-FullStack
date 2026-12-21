@@ -6,6 +6,8 @@ import '../../core/network/dio_failure_mapper.dart';
 import '../auth/session.dart';
 import 'todo_repository.dart';
 
+export 'todo_api_repository.dart';
+
 final class TodoApiService {
   TodoApiService(this._dio, {AppLogger? logger})
     : _logger = logger ?? AppLogger();
@@ -161,41 +163,4 @@ final class TodoApiService {
     if (date == null || !date.isUtc) throw const FormatException();
     return date;
   }
-}
-
-final class TodoApiRepository implements TodoRepository {
-  TodoApiRepository(Dio dio, {AppLogger? logger})
-    : _service = TodoApiService(dio, logger: logger);
-
-  final TodoApiService _service;
-
-  @override
-  Future<List<Todo>> fetch() => _service.fetch();
-
-  @override
-  Future<TodoPage> fetchPage({
-    String q = '',
-    bool? completed,
-    String? cursor,
-  }) => _service.fetchPage(q: q, completed: completed, cursor: cursor);
-
-  @override
-  Future<Todo> create({required String title, String description = ''}) =>
-      _service.create(title: title, description: description);
-
-  @override
-  Future<Todo> update(
-    String id, {
-    String? title,
-    String? description,
-    bool? completed,
-  }) => _service.update(
-    id,
-    title: title,
-    description: description,
-    completed: completed,
-  );
-
-  @override
-  Future<void> delete(String id) => _service.delete(id);
 }
